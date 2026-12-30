@@ -1,0 +1,41 @@
+# Arithmetic MiMC-256 PRF + In-Circuit Key Pinning over Prime Field F_p
+# - Party 0 (Signet): secret key K in F_p
+# - Party 1 (Minister): input digest x in F_p + private additive mask m in F_p
+# - Evaluates N_dedup = MiMC(K, x) and Com_K = MiMC(K, pin) in lockstep (162 rounds, x^3 S-box)
+#   using a single key wire K. Reveals (N_dedup + m) so Signet learns 0 bits of N_dedup, and
+#   reveals Com_K for key-pinning verification.
+# - Usage: ./compile.py -F 256 nullifier_mimc  (or -F 128 for LowGear default FHE prime)
+
+ROUNDS = 162
+
+k = sint.get_input_from(0)
+x = sint.get_input_from(1)
+mask = sint.get_input_from(1)
+
+# Domain-separated public pin constant
+pin = cint(0x52c7a30f8d1e4b629a10f83c71b24e5d)
+
+# Deterministic round constants (non-zero for r >= 1)
+rcs = [cint(0)] + [cint((0x9e3779b97f4a7c15 * (r + 1) + 0x123456789abcdef1) % (1 << 120)) for r in range(1, ROUNDS)]
+
+# Vectorized 2-lane evaluation: lane 0 = MiMC(K, x), lane 1 = MiMC(K, pin)
+s = sint.Array(2)
+s[0] = x
+s[1] = sint(pin)
+
+k_vec = sint.Array(2)
+k_vec[0] = k
+k_vec[1] = k
+
+for r in range(ROUNDS):
+    t = s.get_vector() + k_vec.get_vector() + rcs[r]
+    t2 = t * t
+    t3 = t2 * t
+    s.assign_vector(t3)
+
+out = s.get_vector() + k_vec.get_vector()
+n_masked = (out[0] + mask).reveal()
+com_k = out[1].reveal()
+
+print_ln('MiMC_N_masked=%s', n_masked)
+print_ln('MiMC_Com_K=%s', com_k)

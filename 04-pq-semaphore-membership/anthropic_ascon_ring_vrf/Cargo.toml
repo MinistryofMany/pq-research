@@ -1,0 +1,22 @@
+[package]
+name = "anthropic-ascon-ring-vrf-bench"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+ascon-ring-vrf = { path = "vendor/designs/d-ring/rust" }
+ascon-vrf = { path = "vendor/designs/d-symmetric/rust" }
+lattice-vrf = { path = "vendor/designs/d-lattice/rust" }
+vrf-primitives = { path = "vendor/code/primitives" }
+
+[features]
+portable = ["ascon-ring-vrf/portable", "ascon-vrf/portable"]
+
+[profile.release]
+opt-level = 3
+codegen-units = 1
+lto = "thin"
+
+[profile.test]
+opt-level = 3

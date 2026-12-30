@@ -1,0 +1,38 @@
+# Arithmetic Legendre / Power-Residue ("Gold"-style) 256-bit PRF + In-Circuit Key Pinning
+# - Party 0 (Signet): secret key K in F_p
+# - Party 1 (Minister): input digest x in F_p
+# - Evaluates 256 parallel Legendre symbols L(K + x + i) for N_dedup and 256 parallel Legendre
+#   symbols L(K + pin + i) for Com_K using the 1-round random-square masking trick:
+#     y_i = s_i^2 * (K + inp + i)  (revealed; Legendre(y_i) == Legendre(K + inp + i))
+# - SECURITY CAVEAT (documented honestly): A 256-bit prime Legendre PRF achieves ~128 classical
+#   bits but ONLY ~86 quantum bits (ePrint 2024/544) under classical-query Legendre hardness.
+#   Included for direct speed/bandwidth comparison against AES-256, SHA-256, and MiMC-256.
+
+BITS = 256
+TOTAL = BITS * 2  # 256 bits for N_dedup + 256 bits for Com_K
+
+k = sint.get_input_from(0)
+x = sint.get_input_from(1)
+pin = cint(0x52c7a30f8d1e4b629a10f83c71b24e5d)
+
+# Generate 512 random squares (r_i, r_i^2) in parallel
+r_vec, r2_vec = sint.get_random_square(size=TOTAL)
+
+# Build 512 shifted inputs: [K + x + 1..256, K + pin + 1..256]
+inputs = sint.Array(TOTAL)
+for i in range(BITS):
+    inputs[i] = k + x + cint(i + 1)
+    inputs[BITS + i] = k + pin + cint(i + 1)
+
+# 1 communication round for all 512 masked openings!
+masked = (r2_vec * inputs.get_vector()).reveal()
+
+# Output first and last masked values (ensuring all 512 openings execute)
+m_arr = cint.Array(TOTAL)
+m_arr.assign_vector(masked)
+chk = MemValue(cint(0))
+@for_range(TOTAL)
+def _(i):
+    chk.iadd(m_arr[i])
+
+print_ln('Legendre_512_masked_sum=%s', chk)

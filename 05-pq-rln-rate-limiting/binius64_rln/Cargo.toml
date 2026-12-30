@@ -1,0 +1,26 @@
+[package]
+name = "binius64-rln"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+binius-circuits = { git = "https://github.com/binius-zk/binius64.git", rev = "4110b5ad04dfcbd81d2ab3353401acb2d699ea01" }
+binius-core = { git = "https://github.com/binius-zk/binius64.git", rev = "4110b5ad04dfcbd81d2ab3353401acb2d699ea01" }
+binius-field = { git = "https://github.com/binius-zk/binius64.git", rev = "4110b5ad04dfcbd81d2ab3353401acb2d699ea01" }
+binius-frontend = { git = "https://github.com/binius-zk/binius64.git", rev = "4110b5ad04dfcbd81d2ab3353401acb2d699ea01" }
+binius-hash = { git = "https://github.com/binius-zk/binius64.git", rev = "4110b5ad04dfcbd81d2ab3353401acb2d699ea01" }
+binius-hash-prover = { git = "https://github.com/binius-zk/binius64.git", rev = "4110b5ad04dfcbd81d2ab3353401acb2d699ea01" }
+binius-prover = { git = "https://github.com/binius-zk/binius64.git", rev = "4110b5ad04dfcbd81d2ab3353401acb2d699ea01", default-features = false }
+binius-transcript = { git = "https://github.com/binius-zk/binius64.git", rev = "4110b5ad04dfcbd81d2ab3353401acb2d699ea01" }
+binius-utils = { git = "https://github.com/binius-zk/binius64.git", rev = "4110b5ad04dfcbd81d2ab3353401acb2d699ea01" }
+binius-verifier = { git = "https://github.com/binius-zk/binius64.git", rev = "4110b5ad04dfcbd81d2ab3353401acb2d699ea01" }
+rand = { version = "0.10.1", features = ["std", "std_rng"] }
+sha2 = "0.11.0"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+
+[profile.test]
+opt-level = 2

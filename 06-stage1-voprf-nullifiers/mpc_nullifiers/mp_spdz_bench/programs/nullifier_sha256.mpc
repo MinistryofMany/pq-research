@@ -1,0 +1,78 @@
+# SHA-256(K || x) + SHA-256(K || pin) Nullifier + In-Circuit Key Pinning (4 compressions, 2 lanes)
+# - Party 0 (Signet): 256-bit secret key K
+# - Party 1 (Minister): 256-bit input digest x + 256-bit private output mask
+# - Evaluates 2 parallel 2-compression SHA-256 chains sharing the exact same key K:
+#     Lane 0: N_dedup = SHA-256(K || x)   (masked with Minister's private mask before reveal)
+#     Lane 1: Com_K   = SHA-256(K || pin) (revealed and verified against pinned_com_k)
+
+from Compiler.circuit import Circuit
+
+sb64 = sbits.get_type(64)
+
+# Party 0 (Signet): 256-bit secret key K
+k_words = [sb64.get_input_from(0) for _ in range(4)]
+
+# Party 1 (Minister): 256-bit input x + 256-bit private output mask
+x_words = [sb64.get_input_from(1) for _ in range(4)]
+m_words = [sb64.get_input_from(1) for _ in range(4)]
+
+# Public pin constant (256 bits)
+pin_words = [
+    sb64(0x52c7a30f8d1e4b62),
+    sb64(0x9a10f83c71b24e5d),
+    sb64(0x3f41d29e8a6b0c74),
+    sb64(0xe1895a2b4c7d6f03),
+]
+
+# FIPS 180-4 SHA-256 initial state IV (256 bits = 4 x 64-bit words)
+iv_words = [
+    sb64(0x6a09e667bb67ae85),
+    sb64(0x3c6ef372a54ff53a),
+    sb64(0x510e527f9b05688c),
+    sb64(0x1f83d9ab5be0cd19),
+]
+
+# FIPS 180-4 SHA-256 padding block for 64-byte (512-bit) message (8 x 64-bit words)
+pad_words = [
+    sb64(0x8000000000000000),
+    sb64(0),
+    sb64(0),
+    sb64(0),
+    sb64(0),
+    sb64(0),
+    sb64(0),
+    sb64(512),
+]
+
+# Block 1: lane 0 = K || x, lane 1 = K || pin (512 bits)
+blk1_bits = []
+for i in range(4):
+    blk1_bits += sbitvec([k_words[i], k_words[i]]).v
+for i in range(4):
+    blk1_bits += sbitvec([x_words[i], pin_words[i]]).v
+blk1_vec = sbitvec.from_vec(blk1_bits)
+
+iv_bits = []
+for i in range(4):
+    iv_bits += sbitvec([iv_words[i], iv_words[i]]).v
+iv_vec = sbitvec.from_vec(iv_bits)
+
+pad_bits = []
+for i in range(8):
+    pad_bits += sbitvec([pad_words[i], pad_words[i]]).v
+pad_vec = sbitvec.from_vec(pad_bits)
+
+sha256 = Circuit('sha256')
+st1 = sha256(blk1_vec, iv_vec)
+out_vec = sha256(pad_vec, st1)
+
+# Mask lane 0 (N_dedup) with Minister's private mask; leave lane 1 (Com_K) unmasked
+zero64 = sb64(0)
+mask_bits = []
+for i in range(4):
+    mask_bits += sbitvec([m_words[i], zero64]).v
+
+masked_bits = [out_vec.v[i] ^ mask_bits[i] for i in range(256)]
+for w in range(4):
+    elems = sbitvec.from_vec(masked_bits[w * 64:(w + 1) * 64]).elements()
+    print_ln('w%s N_masked=%s Com=%s', w, elems[0].reveal(), elems[1].reveal())

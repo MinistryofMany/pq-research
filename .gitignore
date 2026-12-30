@@ -1,0 +1,37 @@
+# Rust / Cargo build outputs
+target/
+**/*.rs.bk
+
+# C / C++ / CMake build outputs
+build/
+*.o
+*.a
+*.so
+*.dylib
+*.exe
+a.out
+
+# Noir / Nargo / ProveKit build & proof artifacts
+**/target/
+*.np
+*.pkp
+*.pkv
+*.gz
+
+# Node / JS
+node_modules/
+.pnpm-store/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.vscode/
+.idea/

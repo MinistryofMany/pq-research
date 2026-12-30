@@ -1,0 +1,69 @@
+# AES-256 Davies-Meyer 256-bit Nullifier + In-Circuit Key Pinning (4 parallel AES-256 blocks)
+# - Party 0 (Signet): 256-bit secret key K (4 x 64-bit words)
+# - Party 1 (Minister): 256-bit input digest x (4 x 64-bit words) + 256-bit private output mask
+# - Evaluates 4 parallel AES-256 blocks sharing the EXACT same secret key K:
+#     Lane 0: N_0   = AES_256(K, x_0)   ^ x_0
+#     Lane 1: N_1   = AES_256(K, x_1)   ^ x_1
+#     Lane 2: Com_0 = AES_256(K, pin_0) ^ pin_0
+#     Lane 3: Com_1 = AES_256(K, pin_1) ^ pin_1
+# - Output N_dedup is masked with Minister's private mask before reveal so Signet learns 0 bits.
+
+from Compiler.circuit import Circuit
+
+sb64 = sbits.get_type(64)
+
+# Party 0 (Signet): 256-bit secret key K
+k0 = sb64.get_input_from(0)
+k1 = sb64.get_input_from(0)
+k2 = sb64.get_input_from(0)
+k3 = sb64.get_input_from(0)
+
+# Party 1 (Minister): 256-bit input x = x_0 || x_1 and 256-bit private output mask
+x0_lo = sb64.get_input_from(1)
+x0_hi = sb64.get_input_from(1)
+x1_lo = sb64.get_input_from(1)
+x1_hi = sb64.get_input_from(1)
+
+m0_lo = sb64.get_input_from(1)
+m0_hi = sb64.get_input_from(1)
+m1_lo = sb64.get_input_from(1)
+m1_hi = sb64.get_input_from(1)
+
+# Public domain-separated pin constant: SHA-256("signet-key-pin-v1") split into 4 x 64-bit words
+pin0_lo = sb64(0x52c7a30f8d1e4b62)
+pin0_hi = sb64(0x9a10f83c71b24e5d)
+pin1_lo = sb64(0x3f41d29e8a6b0c74)
+pin1_hi = sb64(0xe1895a2b4c7d6f03)
+
+# Pack 4 parallel lanes for Bristol Fashion aes_256 (inputs: 256-bit key, 128-bit plaintext)
+k_vec = sbitvec.from_vec(
+    sbitvec([k0] * 4).v
+    + sbitvec([k1] * 4).v
+    + sbitvec([k2] * 4).v
+    + sbitvec([k3] * 4).v
+)
+pt_vec = sbitvec.from_vec(
+    sbitvec([x0_lo, x1_lo, pin0_lo, pin1_lo]).v
+    + sbitvec([x0_hi, x1_hi, pin0_hi, pin1_hi]).v
+)
+
+aes256 = Circuit('aes_256')
+ct_vec = aes256(k_vec, pt_vec)
+
+# Davies-Meyer feed-forward XOR: AES_256(K, pt) ^ pt
+dm_bits = [ct_vec.v[i] ^ pt_vec.v[i] for i in range(128)]
+# Mask lanes 0 and 1 (N_dedup) with Minister's private mask; leave lanes 2 and 3 (Com_K) unmasked
+zero64 = sb64(0)
+mask_vec = sbitvec.from_vec(
+    sbitvec([m0_lo, m1_lo, zero64, zero64]).v
+    + sbitvec([m0_hi, m1_hi, zero64, zero64]).v
+)
+out_bits = [dm_bits[i] ^ mask_vec.v[i] for i in range(128)]
+
+out_lo = sbitvec.from_vec(out_bits[:64]).elements()
+out_hi = sbitvec.from_vec(out_bits[64:]).elements()
+
+print_ln('N0_masked=%s:%s', out_lo[0].reveal(), out_hi[0].reveal())
+print_ln('N1_masked=%s:%s', out_lo[1].reveal(), out_hi[1].reveal())
+print_ln('Com0=%s:%s', out_lo[2].reveal(), out_hi[2].reveal())
+print_ln('Com1=%s:%s', out_lo[3].reveal(), out_hi[3].reveal())

@@ -1,0 +1,20 @@
+[package]
+name = "pq_semaphore_latticefold"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+ark-ff = "0.4.2"
+ark-serialize = { version = "0.4.2", features = ["derive"] }
+ark-std = "0.4.0"
+cyclotomic-rings = { git = "https://github.com/NethermindEth/latticefold.git", rev = "7f6d864edabd5e018ec68c97b268609f0eff461d" }
+latticefold = { git = "https://github.com/NethermindEth/latticefold.git", rev = "7f6d864edabd5e018ec68c97b268609f0eff461d", features = ["parallel"] }
+rand = "0.8.6"
+rayon = "1.12.0"
+stark-rings = { git = "https://github.com/NethermindEth/stark-rings.git", branch = "main", features = ["parallel"] }
+stark-rings-linalg = { git = "https://github.com/NethermindEth/stark-rings.git", branch = "main", features = ["parallel"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4

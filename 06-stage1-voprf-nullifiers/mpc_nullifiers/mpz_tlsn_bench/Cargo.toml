@@ -1,0 +1,29 @@
+[package]
+name = "mpz_tlsn_bench"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+aes = "0.9"
+async-trait = "0.1"
+fips203 = "0.5"
+futures = "0.3"
+mpz-circuits = { git = "https://github.com/tlsnotary/mpz.git", rev = "a56adf843fa559a4f80cc8bedbc75c768f1422b1", features = ["aes", "sha2"] }
+mpz-common = { git = "https://github.com/tlsnotary/mpz.git", rev = "a56adf843fa559a4f80cc8bedbc75c768f1422b1" }
+mpz-core = { git = "https://github.com/tlsnotary/mpz.git", rev = "a56adf843fa559a4f80cc8bedbc75c768f1422b1" }
+mpz-garble = { git = "https://github.com/tlsnotary/mpz.git", rev = "a56adf843fa559a4f80cc8bedbc75c768f1422b1" }
+mpz-memory-core = { git = "https://github.com/tlsnotary/mpz.git", rev = "a56adf843fa559a4f80cc8bedbc75c768f1422b1" }
+mpz-ot = { git = "https://github.com/tlsnotary/mpz.git", rev = "a56adf843fa559a4f80cc8bedbc75c768f1422b1" }
+mpz-ot-core = { git = "https://github.com/tlsnotary/mpz.git", rev = "a56adf843fa559a4f80cc8bedbc75c768f1422b1" }
+mpz-vm-core = { git = "https://github.com/tlsnotary/mpz.git", rev = "a56adf843fa559a4f80cc8bedbc75c768f1422b1" }
+rand = "0.10"
+serde = { version = "1.0", features = ["derive"] }
+serio = "0.2"
+sha2 = "0.11"
+thiserror = "2"
+tokio = { version = "1", features = ["macros", "net", "rt", "rt-multi-thread"] }
+tokio-util = { version = "0.7", features = ["compat"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
